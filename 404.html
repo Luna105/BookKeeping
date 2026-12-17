@@ -204,6 +204,7 @@ input[type=number] { -moz-appearance: textfield; }
 
 /* 备份 */
 .backup-actions { display: flex; gap: 10px; margin-top: 10px; }
+.backup-status { font-size: 12px; margin-top: 10px; color: var(--muted); }
 .ghost-btn {
   flex: 1; padding: 11px; border-radius: 12px;
   border: 1.5px solid var(--border); background: #fff;
@@ -395,6 +396,7 @@ body.keyboard-open .tabbar {
         <button id="importBtn" class="ghost-btn">导入 JSON</button>
         <input type="file" id="importFile" accept="application/json,.json" hidden>
       </div>
+      <div class="backup-status" id="backupStatus"></div>
     </div>
   </section>
 
@@ -462,6 +464,7 @@ body.keyboard-open .tabbar {
 const STORAGE_KEY = 'expense_pwa_records_v1';
 const LEGACY_CAT_NAME_KEY = 'expense_pwa_category_names_v1';
 const CAT_KEY = 'expense_pwa_categories_v2';
+const BACKUP_TIME_KEY = 'expense_pwa_last_backup_v1';
 
 const DEFAULT_CATEGORIES = [
   { key: 'food',          name: '餐饮',     emoji: '🍜' },
@@ -681,6 +684,28 @@ function persist() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
 }
 
+function getLastBackupAt() { return Number(localStorage.getItem(BACKUP_TIME_KEY)) || 0; }
+function setLastBackupAt(ts) { try { localStorage.setItem(BACKUP_TIME_KEY, String(ts)); } catch (e) {} }
+function renderBackupStatus() {
+  const el = document.getElementById('backupStatus');
+  if (!el) return;
+  const ts = getLastBackupAt();
+  if (!ts) {
+    el.textContent = '⚠️ 还从未备份过，建议现在导出一份';
+    el.style.color = 'var(--danger)';
+    return;
+  }
+  const days = Math.floor((Date.now() - ts) / 86400000);
+  const when = new Date(ts).toLocaleString();
+  if (days >= 7) {
+    el.textContent = `⚠️ 上次备份：${when}（已 ${days} 天，建议再备份）`;
+    el.style.color = 'var(--danger)';
+  } else {
+    el.textContent = `上次备份：${when}`;
+    el.style.color = 'var(--muted)';
+  }
+}
+
 let toastTimer;
 function toast(msg) {
   const el = document.getElementById('toast');
@@ -824,7 +849,7 @@ function renderList() {
   }
 
   if (!records.length) {
-    list.innerHTML = '<div class="empty">还没有记录，去记一笔吧</div>';
+    list.innerHTML = '<div class="empty">还没有记录，去记一笔吧<br><span style="font-size:12px">换了设备或网址？到「统计」页用「导入 JSON」恢复你的备份</span></div>';
     return;
   }
   if (!filtered.length) {
@@ -904,6 +929,7 @@ function renderStats() {
       </div>
     `;
   }).join('');
+  renderBackupStatus();
 }
 
 function shiftMonth(delta) {
@@ -1133,6 +1159,8 @@ function exportData() {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setLastBackupAt(Date.now());
+  renderBackupStatus();
   toast('已导出');
 }
 
