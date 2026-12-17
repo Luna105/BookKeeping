@@ -205,6 +205,12 @@ input[type=number] { -moz-appearance: textfield; }
 /* 备份 */
 .backup-actions { display: flex; gap: 10px; margin-top: 10px; }
 .backup-status { font-size: 12px; margin-top: 10px; color: var(--muted); }
+.code-area {
+  width: 100%; min-height: 118px; font-size: 12px; line-height: 1.5;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  word-break: break-all; border: 1px solid var(--border); border-radius: 10px;
+  padding: 10px; resize: vertical; outline: none; background: #f8f9fc;
+}
 .ghost-btn {
   flex: 1; padding: 11px; border-radius: 12px;
   border: 1.5px solid var(--border); background: #fff;
@@ -396,6 +402,10 @@ body.keyboard-open .tabbar {
         <button id="importBtn" class="ghost-btn">导入 JSON</button>
         <input type="file" id="importFile" accept="application/json,.json" hidden>
       </div>
+      <div class="backup-actions">
+        <button id="genCodeBtn" class="ghost-btn">生成备份码</button>
+        <button id="restoreCodeBtn" class="ghost-btn">从备份码恢复</button>
+      </div>
       <div class="backup-status" id="backupStatus"></div>
     </div>
   </section>
@@ -453,6 +463,33 @@ body.keyboard-open .tabbar {
     <input type="file" id="iconFile" accept="image/*" hidden>
     <div class="modal-actions">
       <button id="cancelIconBtn" class="ghost-btn" type="button">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 备份码弹窗 -->
+<div class="modal-mask" id="backupCodeModal">
+  <div class="modal">
+    <div class="modal-title">你的备份码</div>
+    <div class="modal-sub">复制这段码存好（发给自己/网盘）。换设备或换网址后，用「从备份码恢复」粘贴即可找回。</div>
+    <textarea id="backupCodeText" class="code-area" readonly></textarea>
+    <div class="modal-actions">
+      <button id="copyCodeBtn" class="ghost-btn" type="button">复制</button>
+      <button id="downloadCodeBtn" class="ghost-btn" type="button">下载 txt</button>
+      <button id="closeCodeBtn" class="ghost-btn" type="button">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 从备份码恢复弹窗 -->
+<div class="modal-mask" id="restoreCodeModal">
+  <div class="modal">
+    <div class="modal-title">从备份码恢复</div>
+    <div class="modal-sub">粘贴之前生成的备份码</div>
+    <textarea id="restoreCodeText" class="code-area" placeholder="BK1G:... 或 BK1P:..."></textarea>
+    <div class="modal-actions">
+      <button id="doRestoreBtn" class="primary-btn" style="padding:11px;font-size:14px" type="button">恢复</button>
+      <button id="cancelRestoreBtn" class="ghost-btn" type="button">取消</button>
     </div>
   </div>
 </div>
@@ -1164,63 +1201,160 @@ function exportData() {
   toast('已导出');
 }
 
+function applyImportedData(data, cover) {
+  const incoming = Array.isArray(data) ? data : (data && data.records);
+  if (!Array.isArray(incoming)) throw new Error('数据格式不正确');
+
+  const valid = incoming.filter(r =>
+    r && Number(r.amount) > 0 && (parseDateParts(r.date) !== null)
+  ).map(r => ({
+    id: String(r.id || (Date.now() + Math.random())),
+    amount: Math.round(Number(r.amount) * 100) / 100,
+    category: r.category || 'other',
+    note: r.note || '',
+    date: normalizeDate(r.date),
+    time: normalizeTime(r.time, r.createdAt),
+    createdAt: Number(r.createdAt) || Date.now(),
+  }));
+
+  if (!valid.length) throw new Error('没有找到有效记录');
+
+  if (cover) {
+    records = valid;
+  } else {
+    const existing = new Set(records.map(r => r.id));
+    for (const r of valid) {
+      if (!existing.has(r.id)) records.push(r);
+    }
+  }
+
+  if (data && Array.isArray(data.categories) && data.categories.length) {
+    const norm = data.categories.map(normalizeCat).filter(Boolean);
+    if (norm.length) { categories = norm; saveCategories(); }
+  } else if (data && data.categoryNames && typeof data.categoryNames === 'object') {
+    categories = defaultCategorySet();
+    categories.forEach(c => {
+      const n = (data.categoryNames[c.key] || '').trim();
+      if (n) c.name = n;
+    });
+    saveCategories();
+  }
+
+  if (!categories.some(c => c.key === selectedCategory && c.visible)) {
+    const firstVis = categories.find(c => c.visible);
+    if (firstVis) selectedCategory = firstVis.key;
+  }
+
+  persist();
+  renderAll();
+}
+
 async function handleImport(file) {
   try {
     const text = await file.text();
     const data = JSON.parse(text);
     const incoming = Array.isArray(data) ? data : data.records;
-
     if (!Array.isArray(incoming)) throw new Error('文件格式不正确');
-
-    const valid = incoming.filter(r =>
-      r && Number(r.amount) > 0 && (parseDateParts(r.date) !== null)
-    ).map(r => ({
-      id: String(r.id || Date.now() + Math.random()),
-      amount: Math.round(Number(r.amount) * 100) / 100,
-      category: r.category || 'other',
-      note: r.note || '',
-      date: normalizeDate(r.date),
-      time: normalizeTime(r.time, r.createdAt),
-      createdAt: Number(r.createdAt) || Date.now(),
-    }));
-
-    if (!valid.length) throw new Error('没有找到有效记录');
-
-    const cover = confirm(
-      `找到 ${valid.length} 条记录。\n\n点击「确定」覆盖当前 ${records.length} 条数据\n点击「取消」合并（跳过重复 id）`
-    );
-
-    if (cover) {
-      records = valid;
-    } else {
-      const existing = new Set(records.map(r => r.id));
-      for (const r of valid) {
-        if (!existing.has(r.id)) records.push(r);
-      }
-    }
-
-    if (Array.isArray(data.categories) && data.categories.length) {
-      const norm = data.categories.map(normalizeCat).filter(Boolean);
-      if (norm.length) { categories = norm; saveCategories(); }
-    } else if (data.categoryNames && typeof data.categoryNames === 'object') {
-      categories = defaultCategorySet();
-      categories.forEach(c => {
-        const n = (data.categoryNames[c.key] || '').trim();
-        if (n) c.name = n;
-      });
-      saveCategories();
-    }
-
-    if (!categories.some(c => c.key === selectedCategory && c.visible)) {
-      const firstVis = categories.find(c => c.visible);
-      if (firstVis) selectedCategory = firstVis.key;
-    }
-
-    persist();
-    renderAll();
+    const count = incoming.filter(r => r && Number(r.amount) > 0 && parseDateParts(r.date) !== null).length;
+    if (!count) throw new Error('没有找到有效记录');
+    const cover = confirm(`找到 ${count} 条记录。\n\n点击「确定」覆盖当前 ${records.length} 条数据\n点击「取消」合并（跳过重复 id）`);
+    applyImportedData(data, cover);
     toast('导入成功');
   } catch (err) {
     alert('导入失败：' + err.message);
+  }
+}
+
+/* ===== 备份码：免后端，可跨设备 / 跨网址恢复 ===== */
+function encodeText(str) {
+  if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(str);
+  const utf8 = unescape(encodeURIComponent(str));
+  const arr = new Uint8Array(utf8.length);
+  for (let i = 0; i < utf8.length; i++) arr[i] = utf8.charCodeAt(i);
+  return arr;
+}
+function decodeText(bytes) {
+  if (typeof TextDecoder !== 'undefined') return new TextDecoder().decode(bytes);
+  let s = '';
+  for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  try { return decodeURIComponent(escape(s)); } catch (e) { return s; }
+}
+function bytesToB64(bytes) {
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+function b64ToBytes(b64) {
+  const bin = atob(b64);
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return arr;
+}
+async function gzipBytes(bytes) {
+  try {
+    if (typeof CompressionStream === 'undefined') return null;
+    const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  } catch (e) { return null; }
+}
+async function gunzipBytes(bytes) {
+  try {
+    if (typeof DecompressionStream === 'undefined') return null;
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  } catch (e) { return null; }
+}
+async function buildBackupCode() {
+  const data = { app: 'expense-pwa', version: 4, exportedAt: new Date().toISOString(), records, categories };
+  const bytes = encodeText(JSON.stringify(data));
+  const gz = await gzipBytes(bytes);
+  if (gz) return 'BK1G:' + bytesToB64(gz);
+  return 'BK1P:' + bytesToB64(bytes);
+}
+async function parseBackupCode(code) {
+  code = String(code || '').replace(/\s+/g, '');
+  let tag = '', payload = '';
+  if (code.startsWith('BK1G:')) { tag = 'g'; payload = code.slice(5); }
+  else if (code.startsWith('BK1P:')) { tag = 'p'; payload = code.slice(5); }
+  else throw new Error('备份码格式不对');
+  let bytes = b64ToBytes(payload);
+  if (tag === 'g') {
+    const un = await gunzipBytes(bytes);
+    if (!un) throw new Error('当前浏览器不支持解压这段备份码');
+    bytes = un;
+  }
+  return JSON.parse(decodeText(bytes));
+}
+function openBackupCodeModal() {
+  buildBackupCode().then(code => {
+    document.getElementById('backupCodeText').value = code;
+    document.getElementById('backupCodeModal').classList.add('show');
+    setLastBackupAt(Date.now());
+    renderBackupStatus();
+  }).catch(err => alert('生成失败：' + err.message));
+}
+function closeBackupCodeModal() { document.getElementById('backupCodeModal').classList.remove('show'); }
+function openRestoreCodeModal() {
+  document.getElementById('restoreCodeText').value = '';
+  document.getElementById('restoreCodeModal').classList.add('show');
+}
+function closeRestoreCodeModal() { document.getElementById('restoreCodeModal').classList.remove('show'); }
+async function doRestoreFromCode() {
+  const code = document.getElementById('restoreCodeText').value.trim();
+  if (!code) { toast('请先粘贴备份码'); return; }
+  try {
+    const data = await parseBackupCode(code);
+    const incoming = Array.isArray(data) ? data : data.records;
+    if (!Array.isArray(incoming)) throw new Error('备份码内容不正确');
+    const cover = confirm(`备份码里有 ${incoming.length} 条记录。\n\n点击「确定」覆盖当前 ${records.length} 条数据\n点击「取消」合并（跳过重复 id）`);
+    applyImportedData(data, cover);
+    closeRestoreCodeModal();
+    toast('已恢复');
+  } catch (err) {
+    alert('恢复失败：' + err.message);
   }
 }
 
@@ -1424,6 +1558,40 @@ function init() {
     const file = e.target.files[0];
     if (file) handleImport(file);
     e.target.value = '';
+  });
+
+  // 备份码
+  document.getElementById('genCodeBtn').addEventListener('click', openBackupCodeModal);
+  document.getElementById('restoreCodeBtn').addEventListener('click', openRestoreCodeModal);
+  document.getElementById('closeCodeBtn').addEventListener('click', closeBackupCodeModal);
+  document.getElementById('cancelRestoreBtn').addEventListener('click', closeRestoreCodeModal);
+  document.getElementById('doRestoreBtn').addEventListener('click', doRestoreFromCode);
+  document.getElementById('backupCodeModal').addEventListener('click', e => {
+    if (e.target.id === 'backupCodeModal') closeBackupCodeModal();
+  });
+  document.getElementById('restoreCodeModal').addEventListener('click', e => {
+    if (e.target.id === 'restoreCodeModal') closeRestoreCodeModal();
+  });
+  document.getElementById('copyCodeBtn').addEventListener('click', () => {
+    const ta = document.getElementById('backupCodeText');
+    ta.select();
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(ta.value).then(() => toast('已复制')).catch(() => { document.execCommand('copy'); toast('已复制'); });
+      } else { document.execCommand('copy'); toast('已复制'); }
+    } catch (e) { try { document.execCommand('copy'); } catch (_) {} toast('已复制'); }
+  });
+  document.getElementById('downloadCodeBtn').addEventListener('click', () => {
+    const ta = document.getElementById('backupCodeText');
+    const blob = new Blob([ta.value], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `backup-code-${todayStr()}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
   initKeyboardGuard();
