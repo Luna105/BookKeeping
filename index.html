@@ -411,6 +411,14 @@ body.keyboard-open .tabbar {
       </div>
       <div class="backup-status" id="backupStatus"></div>
     </div>
+
+    <div class="card">
+      <div class="label">安装到桌面</div>
+      <div class="backup-actions">
+        <button id="installEntryBtn" class="ghost-btn">添加到桌面 / 主屏幕</button>
+      </div>
+      <div class="backup-status" id="installHint"></div>
+    </div>
   </section>
 
   <!-- 底部导航 -->
@@ -985,6 +993,7 @@ function renderStats() {
     `;
   }).join('');
   renderBackupStatus();
+  renderInstallHint();
 }
 
 function shiftMonth(delta) {
@@ -1397,10 +1406,12 @@ function installSnoozed() {
   const t = Number(localStorage.getItem(INSTALL_SNOOZE_KEY)) || 0;
   return t > 0 && (Date.now() - t) < 3 * 86400000; // 3 天内不再打扰
 }
-function showInstallModal() {
+function showInstallModal(force) {
   if (isStandalone()) return;
-  if (localStorage.getItem(INSTALL_FLAG_KEY) === '1') return;
-  if (installSnoozed()) return;
+  if (!force) {
+    if (localStorage.getItem(INSTALL_FLAG_KEY) === '1') return;
+    if (installSnoozed()) return;
+  }
 
   const title = document.getElementById('installTitle');
   const sub = document.getElementById('installSub');
@@ -1442,20 +1453,37 @@ async function triggerInstall() {
     const choice = await p.userChoice;
     if (choice && choice.outcome === 'accepted') {
       try { localStorage.setItem(INSTALL_FLAG_KEY, '1'); } catch (e) {}
+      toast('已添加到桌面');
     } else {
       closeInstallModal(true);
+      toast('已取消安装');
     }
   } catch (e) {
     closeInstallModal(true);
   }
   document.getElementById('installModal').classList.remove('show');
+  renderInstallHint();
 }
 function maybeAutoPrompt() {
   if (isStandalone()) return;
   if (localStorage.getItem(INSTALL_FLAG_KEY) === '1') return;
   if (installSnoozed()) return;
   clearTimeout(autoPromptTimer);
-  autoPromptTimer = setTimeout(showInstallModal, 1500);
+  autoPromptTimer = setTimeout(() => showInstallModal(false), 1500);
+}
+function renderInstallHint() {
+  const el = document.getElementById('installHint');
+  if (!el) return;
+  if (isStandalone()) {
+    el.textContent = '✅ 已在桌面模式运行（已安装）';
+    el.style.color = 'var(--muted)';
+  } else if (deferredInstallPrompt) {
+    el.textContent = '当前浏览器支持一键安装，点上方按钮即可';
+    el.style.color = 'var(--muted)';
+  } else {
+    el.textContent = '若点按钮没反应，请用浏览器菜单「安装应用/添加到主屏幕」手动添加';
+    el.style.color = 'var(--muted)';
+  }
 }
 
 /* ========== 软键盘处理：防止底部栏被顶起 ========== */
@@ -1696,6 +1724,7 @@ function init() {
 
   // 添加到主屏幕
   document.getElementById('installLaterBtn').addEventListener('click', () => closeInstallModal(true));
+  document.getElementById('installEntryBtn').addEventListener('click', () => showInstallModal(true));
   document.getElementById('installNowBtn').addEventListener('click', triggerInstall);
   document.getElementById('installModal').addEventListener('click', e => {
     if (e.target.id === 'installModal') closeInstallModal(true);
@@ -1708,7 +1737,10 @@ function init() {
   window.addEventListener('appinstalled', () => {
     try { localStorage.setItem(INSTALL_FLAG_KEY, '1'); } catch (e) {}
     document.getElementById('installModal').classList.remove('show');
+    renderInstallHint();
+    toast('已添加到桌面');
   });
+  renderInstallHint();
   maybeAutoPrompt();
 
   initKeyboardGuard();
