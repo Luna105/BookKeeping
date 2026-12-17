@@ -74,7 +74,7 @@ input[type=number] { -moz-appearance: textfield; }
   font-size: 12px; color: var(--text); cursor: pointer;
   transition: all .15s;
 }
-.cat-btn .cat-emoji { font-size: 20px; }
+.cat-btn .cat-emoji { font-size: 20px; line-height: 22px; }
 .cat-btn .cat-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cat-btn.selected {
   background: #eaf0ff;
@@ -82,6 +82,10 @@ input[type=number] { -moz-appearance: textfield; }
   color: var(--primary-dark);
   font-weight: 600;
 }
+/* 分类图标图片 */
+.cat-img { width: 20px; height: 20px; border-radius: 6px; object-fit: cover; display: inline-block; }
+.cat-btn .cat-img { width: 20px; height: 20px; }
+.record-icon .cat-img { width: 24px; height: 24px; border-radius: 7px; }
 
 /* 表单行 */
 .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; }
@@ -120,6 +124,26 @@ input[type=number] { -moz-appearance: textfield; }
 }
 .summary-label { font-size: 13px; opacity: .85; }
 .summary-amount { font-size: 30px; font-weight: 700; margin-top: 4px; letter-spacing: .5px; }
+
+/* 明细搜索 */
+.search-bar { margin-bottom: 10px; }
+.search-bar input {
+  width: 100%; border: 1px solid var(--border); background: var(--card);
+  border-radius: 12px; padding: 11px 14px; font-size: 14px; outline: none;
+  -webkit-appearance: none;
+}
+.search-bar input:focus { border-color: var(--primary); }
+.filter-chips {
+  display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px;
+  margin-bottom: 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.filter-chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex-shrink: 0; border: 1px solid var(--border); background: var(--card);
+  color: var(--muted); border-radius: 99px; padding: 6px 12px;
+  font-size: 13px; cursor: pointer; white-space: nowrap;
+}
+.chip.active { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
 
 /* 明细 */
 .day-group { margin-bottom: 14px; }
@@ -173,6 +197,7 @@ input[type=number] { -moz-appearance: textfield; }
 .bar-row { margin-bottom: 14px; }
 .bar-row:last-child { margin-bottom: 0; }
 .bar-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+.bar-head .cat-img { width: 16px; height: 16px; border-radius: 4px; vertical-align: -3px; }
 .bar-amount em { font-style: normal; color: var(--muted); font-size: 12px; margin-left: 4px; }
 .bar-track { height: 8px; background: #eef1f8; border-radius: 99px; overflow: hidden; }
 .bar-fill { height: 100%; background: linear-gradient(90deg, #4f7cff, #7d9bff); border-radius: 99px; }
@@ -225,7 +250,7 @@ body.keyboard-open .tabbar {
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-/* 修改分类名称弹窗 */
+/* 弹窗 */
 .modal-mask {
   position: fixed; inset: 0; background: rgba(15, 20, 35, 0.45);
   display: none; align-items: flex-end; justify-content: center;
@@ -239,18 +264,50 @@ body.keyboard-open .tabbar {
 }
 .modal-title { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
 .modal-sub { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
-.cat-edit-row {
-  display: flex; align-items: center; gap: 10px;
-  padding: 10px 0; border-bottom: 1px solid var(--border);
+.cat-mgr-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 0; border-bottom: 1px solid var(--border);
 }
-.cat-edit-emoji { font-size: 20px; width: 28px; text-align: center; flex-shrink: 0; }
-.cat-edit-input {
-  flex: 1; min-width: 0; border: 1px solid var(--border);
-  border-radius: 10px; padding: 9px 10px; font-size: 14px;
-  outline: none; background: #f8f9fc;
+.cat-mgr-icon {
+  width: 40px; height: 40px; border-radius: 11px; border: 1px solid var(--border);
+  background: #f8f9fc; display: flex; align-items: center; justify-content: center;
+  font-size: 20px; cursor: pointer; flex-shrink: 0; padding: 0; overflow: hidden;
 }
-.cat-edit-input:focus { border-color: var(--primary); background: #fff; }
+.cat-mgr-icon .cat-img { width: 100%; height: 100%; border-radius: 0; object-fit: cover; }
+.cat-mgr-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.cat-mgr-input {
+  width: 100%; border: 1px solid var(--border); border-radius: 9px;
+  padding: 8px 10px; font-size: 14px; outline: none; background: #f8f9fc;
+}
+.cat-mgr-input:focus { border-color: var(--primary); background: #fff; }
+.cat-mgr-toggle { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); cursor: pointer; user-select: none; }
+.cat-mgr-toggle input { width: 16px; height: 16px; accent-color: var(--primary); }
+.cat-mgr-del {
+  border: none; background: #f4f6fb; color: var(--muted); width: 30px; height: 30px;
+  border-radius: 9px; font-size: 15px; cursor: pointer; flex-shrink: 0;
+}
+.cat-mgr-del:active { background: #ffe9ea; color: var(--danger); }
+.add-cat-btn {
+  width: 100%; margin-top: 12px; padding: 11px; border-radius: 12px;
+  border: 1.5px dashed var(--border); background: #f8f9fc; color: var(--primary-dark);
+  font-size: 14px; cursor: pointer;
+}
+.manage-hint { font-size: 12px; color: var(--muted); margin-top: 10px; }
 .modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+
+/* 图标选择 */
+.icon-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; margin-top: 8px; }
+.icon-cell {
+  aspect-ratio: 1/1; border: 1.5px solid transparent; border-radius: 11px;
+  background: #f4f6fb; font-size: 21px; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; padding: 0;
+}
+.icon-cell.selected { border-color: var(--primary); background: #eaf0ff; }
+.icon-upload {
+  width: 100%; margin-top: 14px; padding: 12px; border-radius: 12px;
+  border: 1.5px solid var(--border); background: #fff; font-size: 14px; cursor: pointer;
+}
+.more-cat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -271,7 +328,7 @@ body.keyboard-open .tabbar {
     <div class="card">
       <div class="label-row">
         <div class="label">分类</div>
-        <button id="editCatBtn" class="link-btn" type="button">改名称</button>
+        <button id="editCatBtn" class="link-btn" type="button">分类管理</button>
       </div>
       <div class="category-grid" id="categoryGrid"></div>
     </div>
@@ -304,9 +361,13 @@ body.keyboard-open .tabbar {
   <section id="page-list" class="page">
     <h1 class="page-title">明细</h1>
     <div class="summary-card">
-      <div class="summary-label">本月支出</div>
+      <div class="summary-label" id="listSummaryLabel">本月支出</div>
       <div class="summary-amount" id="monthTotal">¥0.00</div>
     </div>
+    <div class="search-bar">
+      <input id="searchInput" type="search" placeholder="搜索备注或分类…" autocomplete="off">
+    </div>
+    <div class="filter-chips" id="filterChips"></div>
     <div id="recordList"></div>
   </section>
 
@@ -351,16 +412,45 @@ body.keyboard-open .tabbar {
   </nav>
 </div>
 
-<!-- 修改分类名称弹窗 -->
+<!-- 分类管理弹窗 -->
 <div class="modal-mask" id="catModal">
   <div class="modal">
-    <div class="modal-title">修改分类名称</div>
-    <div class="modal-sub">包括“其他”在内都可以自定义，保存后明细和统计同步更新</div>
+    <div class="modal-title">分类管理</div>
+    <div class="modal-sub">勾选要固定显示的（最多 8 个）；点图标可换内置图标或上传图片</div>
     <div id="catEditList"></div>
+    <button id="addCatBtn" class="add-cat-btn" type="button">＋ 新增分类</button>
+    <div class="manage-hint" id="catLimitHint"></div>
     <div class="modal-actions">
       <button id="resetCatBtn" class="ghost-btn" type="button">恢复默认</button>
       <button id="cancelCatBtn" class="ghost-btn" type="button">取消</button>
       <button id="saveCatBtn" class="primary-btn" style="padding:11px;font-size:14px" type="button">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 更多分类弹窗 -->
+<div class="modal-mask" id="moreCatModal">
+  <div class="modal">
+    <div class="modal-title">选择分类</div>
+    <div class="modal-sub">这些分类没有固定显示，点一下即可选用</div>
+    <div class="more-cat-grid" id="moreCatGrid"></div>
+    <div class="modal-actions">
+      <button id="manageFromMoreBtn" class="ghost-btn" type="button">管理分类</button>
+      <button id="closeMoreCatBtn" class="ghost-btn" type="button">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 图标选择弹窗 -->
+<div class="modal-mask" id="iconModal">
+  <div class="modal">
+    <div class="modal-title">选择图标</div>
+    <div class="modal-sub">选一个内置图标，或上传自己的图片</div>
+    <div class="icon-grid" id="iconGrid"></div>
+    <button id="uploadIconBtn" class="icon-upload" type="button">上传图片…</button>
+    <input type="file" id="iconFile" accept="image/*" hidden>
+    <div class="modal-actions">
+      <button id="cancelIconBtn" class="ghost-btn" type="button">取消</button>
     </div>
   </div>
 </div>
@@ -370,7 +460,8 @@ body.keyboard-open .tabbar {
 <script>
 /* ========== 基础配置 ========== */
 const STORAGE_KEY = 'expense_pwa_records_v1';
-const CAT_NAME_KEY = 'expense_pwa_category_names_v1';
+const LEGACY_CAT_NAME_KEY = 'expense_pwa_category_names_v1';
+const CAT_KEY = 'expense_pwa_categories_v2';
 
 const DEFAULT_CATEGORIES = [
   { key: 'food',          name: '餐饮',     emoji: '🍜' },
@@ -383,10 +474,23 @@ const DEFAULT_CATEGORIES = [
   { key: 'other',         name: '其他',     emoji: '📦' },
 ];
 
-let customNames = loadCategoryNames();
+const EMOJI_PALETTE = [
+  '🍜','🍚','🍔','🍞','☕','🍎','🥤','🧋',
+  '🛒','🛍️','👕','👟','💄','🎁','💰','🧾',
+  '🏠','💡','🔧','🚇','🚌','🚗','⛽','✈️',
+  '🏨','🎮','🎬','🎵','🏃','💊','🏥','📱',
+  '💻','📚','🎓','🐶','🍼','🎈','🧸','📦'
+];
+
+let categories = loadCategories();
 let records = load();
-let selectedCategory = 'food';
+let selectedCategory = (categories.find(c => c.visible) || categories[0] || { key: 'other' }).key;
 let statsMonth = currentMonthStr();
+let listQuery = '';
+let listCatFilter = 'all';
+let iconTargetKey = null;
+let iconDraft = null;
+let catBackup = null;
 
 /* ========== 工具函数 ========== */
 function pad2(n) {
@@ -494,21 +598,78 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-function loadCategoryNames() {
+/* ========== 分类存储 ========== */
+function loadLegacyNames() {
   try {
-    const raw = localStorage.getItem(CAT_NAME_KEY);
+    const raw = localStorage.getItem(LEGACY_CAT_NAME_KEY);
     const data = raw ? JSON.parse(raw) : {};
     return data && typeof data === 'object' ? data : {};
   } catch { return {}; }
 }
-function saveCategoryNames() {
-  localStorage.setItem(CAT_NAME_KEY, JSON.stringify(customNames));
+
+function defaultCategorySet() {
+  const legacy = loadLegacyNames();
+  return DEFAULT_CATEGORIES.map(c => ({
+    key: c.key,
+    name: (legacy[c.key] || '').trim() || c.name,
+    emoji: c.emoji,
+    img: '',
+    visible: true,
+  }));
 }
+
+function normalizeCat(c) {
+  if (!c || !c.key) return null;
+  return {
+    key: String(c.key),
+    name: String(c.name || '').trim() || '未命名',
+    emoji: c.emoji || '📦',
+    img: typeof c.img === 'string' ? c.img : '',
+    visible: c.visible !== false,
+  };
+}
+
+function loadCategories() {
+  try {
+    const raw = localStorage.getItem(CAT_KEY);
+    if (raw) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr) && arr.length) {
+        const out = arr.map(normalizeCat).filter(Boolean);
+        if (out.length) return out;
+      }
+    }
+  } catch {}
+  return defaultCategorySet();
+}
+
+function saveCategories() {
+  try {
+    localStorage.setItem(CAT_KEY, JSON.stringify(categories));
+  } catch (e) {
+    toast('保存失败：本地空间不足，图片可能太大');
+  }
+}
+
 function getCategory(key) {
-  const base = DEFAULT_CATEGORIES.find(c => c.key === key) || DEFAULT_CATEGORIES[DEFAULT_CATEGORIES.length - 1];
-  const custom = (customNames[base.key] || '').trim();
-  return { ...base, name: custom || base.name };
+  const c = categories.find(x => x.key === key);
+  if (c) return c;
+  const def = DEFAULT_CATEGORIES.find(d => d.key === key);
+  if (def) return { key: def.key, name: def.name, emoji: def.emoji, img: '', visible: true };
+  return { key: String(key || 'other'), name: '未分类', emoji: '📦', img: '', visible: false };
 }
+
+function visibleCategories() {
+  return categories.filter(c => c.visible).slice(0, 8);
+}
+
+function catIconHTML(cat, cls) {
+  if (cat && cat.img) {
+    return `<img class="cat-img ${cls || ''}" src="${escapeHtml(cat.img)}" alt="">`;
+  }
+  return `<span class="${cls || 'cat-emoji'}">${(cat && cat.emoji) || '📦'}</span>`;
+}
+
 function load() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -532,15 +693,23 @@ function toast(msg) {
 /* ========== 记账页 ========== */
 function renderCategories() {
   const grid = document.getElementById('categoryGrid');
-  grid.innerHTML = DEFAULT_CATEGORIES.map(c => {
-    const cat = getCategory(c.key);
-    return `
-      <button class="cat-btn ${c.key === selectedCategory ? 'selected' : ''}" data-key="${c.key}" type="button">
-        <span class="cat-emoji">${cat.emoji}</span>
+  const vis = visibleCategories();
+  const visKeys = vis.map(c => c.key);
+  let html = vis.map(cat => `
+      <button class="cat-btn ${cat.key === selectedCategory ? 'selected' : ''}" data-key="${escapeHtml(cat.key)}" type="button">
+        ${catIconHTML(cat)}
         <span class="cat-name">${escapeHtml(cat.name)}</span>
       </button>
-    `;
-  }).join('');
+    `).join('');
+  if (categories.length > vis.length) {
+    const moreSelected = !visKeys.includes(selectedCategory);
+    const moreCat = moreSelected ? getCategory(selectedCategory) : null;
+    html += `<button class="cat-btn ${moreSelected ? 'selected' : ''}" data-more="1" type="button">
+        ${moreSelected ? catIconHTML(moreCat) : '<span class="cat-emoji">⋯</span>'}
+        <span class="cat-name">${moreSelected ? escapeHtml(moreCat.name) : '更多'}</span>
+      </button>`;
+  }
+  grid.innerHTML = html;
 }
 
 function saveRecord() {
@@ -592,7 +761,7 @@ function recordItemHTML(r) {
 
   return `
     <div class="record-item">
-      <div class="record-icon">${cat.emoji}</div>
+      <div class="record-icon">${catIconHTML(cat)}</div>
       <div class="record-main">
         <div class="record-cat">
           <span>${escapeHtml(cat.name)}</span>
@@ -601,26 +770,69 @@ function recordItemHTML(r) {
         ${r.note ? `<div class="record-note">${escapeHtml(r.note)}</div>` : ''}
       </div>
       <div class="record-amount">-¥${Number(r.amount).toFixed(2)}</div>
-      <button class="record-del" data-id="${r.id}" aria-label="删除" type="button">×</button>
+      <button class="record-del" data-id="${escapeHtml(r.id)}" aria-label="删除" type="button">×</button>
     </div>
   `;
 }
 
-function renderList() {
-  const list = document.getElementById('recordList');
-  const month = currentMonthStr();
-  const monthTotal = records
-    .filter(r => dateToYearMonth(r.date) === month)
-    .reduce((s, r) => s + Number(r.amount), 0);
+function renderFilterChips() {
+  const box = document.getElementById('filterChips');
+  if (!box) return;
+  if (!records.length) { box.innerHTML = ''; return; }
+  const counts = {};
+  for (const r of records) counts[r.category] = (counts[r.category] || 0) + 1;
+  if (listCatFilter !== 'all' && !counts[listCatFilter]) listCatFilter = 'all';
+  const keys = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+  let html = `<button class="chip ${listCatFilter === 'all' ? 'active' : ''}" data-cat="all" type="button">全部</button>`;
+  html += keys.map(k => {
+    const c = getCategory(k);
+    const icon = c.img ? '' : (c.emoji ? c.emoji + ' ' : '');
+    return `<button class="chip ${listCatFilter === k ? 'active' : ''}" data-cat="${escapeHtml(k)}" type="button">${icon}${escapeHtml(c.name)}</button>`;
+  }).join('');
+  box.innerHTML = html;
+}
 
-  document.getElementById('monthTotal').textContent = '¥' + monthTotal.toFixed(2);
+function renderList() {
+  renderFilterChips();
+  const list = document.getElementById('recordList');
+  const labelEl = document.getElementById('listSummaryLabel');
+  const totalEl = document.getElementById('monthTotal');
+  const month = currentMonthStr();
+
+  let filtered = records;
+  if (listCatFilter !== 'all') filtered = filtered.filter(r => r.category === listCatFilter);
+  const q = listQuery.trim().toLowerCase();
+  if (q) {
+    filtered = filtered.filter(r => {
+      const c = getCategory(r.category);
+      return String(r.note || '').toLowerCase().includes(q) ||
+             String(c.name || '').toLowerCase().includes(q);
+    });
+  }
+
+  const isFiltering = !!q || listCatFilter !== 'all';
+  if (isFiltering) {
+    const sum = filtered.reduce((s, r) => s + Number(r.amount), 0);
+    labelEl.textContent = `筛选结果 · ${filtered.length} 笔`;
+    totalEl.textContent = '¥' + sum.toFixed(2);
+  } else {
+    const monthTotal = records
+      .filter(r => dateToYearMonth(r.date) === month)
+      .reduce((s, r) => s + Number(r.amount), 0);
+    labelEl.textContent = '本月支出';
+    totalEl.textContent = '¥' + monthTotal.toFixed(2);
+  }
 
   if (!records.length) {
     list.innerHTML = '<div class="empty">还没有记录，去记一笔吧</div>';
     return;
   }
+  if (!filtered.length) {
+    list.innerHTML = '<div class="empty">没有匹配的记录</div>';
+    return;
+  }
 
-  const sorted = [...records].sort((a, b) => {
+  const sorted = [...filtered].sort((a, b) => {
     const dCmp = dateSortKey(b.date) - dateSortKey(a.date);
     if (dCmp !== 0) return dCmp;
     const ta = normalizeTime(a.time, a.createdAt) || '00:00';
@@ -679,10 +891,13 @@ function renderStats() {
     const cat = getCategory(key);
     const pct = total ? (val / total * 100) : 0;
     const width = max ? (val / max * 100) : 0;
+    const icon = cat.img
+      ? `<img class="cat-img" src="${escapeHtml(cat.img)}" alt="">`
+      : `${cat.emoji}`;
     return `
       <div class="bar-row">
         <div class="bar-head">
-          <span>${cat.emoji} ${escapeHtml(cat.name)}</span>
+          <span>${icon} ${escapeHtml(cat.name)}</span>
           <span class="bar-amount">¥${val.toFixed(2)} <em>${pct.toFixed(1)}%</em></span>
         </div>
         <div class="bar-track"><div class="bar-fill" style="width:${width}%"></div></div>
@@ -698,55 +913,216 @@ function shiftMonth(delta) {
   renderStats();
 }
 
-/* ========== 分类名称修改 ========== */
-function openCatModal() {
+/* ========== 分类管理 ========== */
+function syncCatEditsFromDOM() {
   const list = document.getElementById('catEditList');
-  list.innerHTML = DEFAULT_CATEGORIES.map(c => {
-    const cat = getCategory(c.key);
-    return `
-      <div class="cat-edit-row">
-        <span class="cat-edit-emoji">${cat.emoji}</span>
-        <input class="cat-edit-input" data-key="${c.key}"
-               value="${escapeHtml(cat.name)}" maxlength="8"
-               placeholder="分类名称">
-      </div>
-    `;
-  }).join('');
-  document.getElementById('catModal').classList.add('show');
+  if (!list) return;
+  list.querySelectorAll('[data-name-idx]').forEach(inp => {
+    const i = Number(inp.dataset.nameIdx);
+    if (categories[i]) categories[i].name = inp.value.trim() || '未命名';
+  });
+  list.querySelectorAll('[data-vis-idx]').forEach(cb => {
+    const i = Number(cb.dataset.visIdx);
+    if (categories[i]) categories[i].visible = cb.checked;
+  });
 }
 
-function closeCatModal() {
+function updateCatLimitHint() {
+  const hint = document.getElementById('catLimitHint');
+  if (!hint) return;
+  const visCount = categories.filter(c => c.visible).length;
+  hint.textContent = `已固定显示 ${visCount} / 8 个`;
+  hint.style.color = visCount > 8 ? 'var(--danger)' : '';
+}
+
+function renderCatEditList() {
+  const list = document.getElementById('catEditList');
+  list.innerHTML = categories.map((c, i) => `
+      <div class="cat-mgr-row" data-idx="${i}">
+        <button class="cat-mgr-icon" data-icon-idx="${i}" type="button" aria-label="更换图标">${catIconHTML(c)}</button>
+        <div class="cat-mgr-info">
+          <input class="cat-mgr-input" data-name-idx="${i}" value="${escapeHtml(c.name)}" maxlength="8" placeholder="分类名称">
+          <label class="cat-mgr-toggle">
+            <input type="checkbox" data-vis-idx="${i}" ${c.visible ? 'checked' : ''}>
+            固定显示
+          </label>
+        </div>
+        <button class="cat-mgr-del" data-del-idx="${i}" type="button" aria-label="删除">×</button>
+      </div>
+    `).join('');
+  updateCatLimitHint();
+}
+
+function openCatModal() {
+  catBackup = JSON.parse(JSON.stringify(categories));
+  renderCatEditList();
+  document.getElementById('catModal').classList.add('show');
+}
+function closeCatModal(revert) {
+  if (revert !== false && catBackup) {
+    categories = catBackup;
+    if (!categories.some(c => c.key === selectedCategory && c.visible)) {
+      const f = categories.find(c => c.visible);
+      if (f) selectedCategory = f.key;
+    }
+    renderCategories();
+  }
+  catBackup = null;
   document.getElementById('catModal').classList.remove('show');
 }
 
-function saveCatNames() {
-  const inputs = document.querySelectorAll('#catEditList .cat-edit-input');
-  const next = {};
-  for (const input of inputs) {
-    const key = input.dataset.key;
-    const val = input.value.trim();
-    const def = DEFAULT_CATEGORIES.find(c => c.key === key);
-    if (val && val !== def.name) {
-      next[key] = val;
-    }
+function addNewCategory() {
+  syncCatEditsFromDOM();
+  const visCount = categories.filter(c => c.visible).length;
+  categories.push({
+    key: 'custom_' + Date.now().toString(36),
+    name: '新分类',
+    emoji: '📦',
+    img: '',
+    visible: visCount < 8,
+  });
+  renderCatEditList();
+}
+
+function deleteCategory(idx) {
+  syncCatEditsFromDOM();
+  const c = categories[idx];
+  if (!c) return;
+  if (!confirm(`删除分类「${c.name}」？\n该分类下已有的记录会显示为“未分类”。`)) return;
+  categories.splice(idx, 1);
+  if (!categories.length) categories = defaultCategorySet();
+  renderCatEditList();
+}
+
+function saveCategoryChanges() {
+  syncCatEditsFromDOM();
+  const visCount = categories.filter(c => c.visible).length;
+  if (visCount === 0) { toast('至少保留 1 个固定显示的分类'); return; }
+  if (visCount > 8) { toast('最多固定显示 8 个，请取消一些'); return; }
+  saveCategories();
+  if (!categories.some(c => c.key === selectedCategory && c.visible)) {
+    const firstVis = categories.find(c => c.visible);
+    if (firstVis) selectedCategory = firstVis.key;
   }
-  customNames = next;
-  saveCategoryNames();
   renderCategories();
   renderList();
   renderStats();
-  closeCatModal();
-  toast('分类名称已更新');
+  closeCatModal(false);
+  toast('分类已保存');
+}
+
+function resetCategories() {
+  if (!confirm('恢复为默认分类？自定义分类和图标会被清除。')) return;
+  categories = defaultCategorySet();
+  saveCategories();
+  selectedCategory = (categories.find(c => c.visible) || categories[0]).key;
+  renderCatEditList();
+  renderCategories();
+  renderList();
+  renderStats();
+  toast('已恢复默认');
+}
+
+/* ========== 更多分类 ========== */
+function openMoreCatModal() {
+  const grid = document.getElementById('moreCatGrid');
+  const visKeys = new Set(visibleCategories().map(c => c.key));
+  const rest = categories.filter(c => !visKeys.has(c.key));
+  grid.innerHTML = rest.length ? rest.map(c => `
+      <button class="cat-btn" data-pick="${escapeHtml(c.key)}" type="button">
+        ${catIconHTML(c)}
+        <span class="cat-name">${escapeHtml(c.name)}</span>
+      </button>
+    `).join('') : '<div class="empty">没有更多分类了</div>';
+  document.getElementById('moreCatModal').classList.add('show');
+}
+function closeMoreCatModal() {
+  document.getElementById('moreCatModal').classList.remove('show');
+}
+
+/* ========== 图标选择 ========== */
+function openIconModal(idx) {
+  syncCatEditsFromDOM();
+  const c = categories[idx];
+  if (!c) return;
+  iconTargetKey = c.key;
+  iconDraft = { emoji: c.emoji, img: c.img };
+  renderIconGrid();
+  document.getElementById('iconModal').classList.add('show');
+}
+function renderIconGrid() {
+  const grid = document.getElementById('iconGrid');
+  grid.innerHTML = EMOJI_PALETTE.map(e => `
+      <button class="icon-cell ${iconDraft && !iconDraft.img && iconDraft.emoji === e ? 'selected' : ''}" data-emoji="${e}" type="button">${e}</button>
+    `).join('');
+}
+function closeIconModal() {
+  document.getElementById('iconModal').classList.remove('show');
+}
+function commitIcon() {
+  const idx = categories.findIndex(c => c.key === iconTargetKey);
+  if (idx >= 0 && iconDraft) {
+    categories[idx].emoji = iconDraft.emoji;
+    categories[idx].img = iconDraft.img;
+  }
+  closeIconModal();
+  renderCatEditList();
+}
+function applyIconEmoji(e) {
+  if (!iconDraft) return;
+  iconDraft = { emoji: e, img: '' };
+  commitIcon();
+}
+
+function compressImage(file, maxSize) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        try {
+          resolve(canvas.toDataURL('image/png'));
+        } catch (e) {
+          reject(e);
+        }
+      };
+      img.onerror = () => reject(new Error('图片读取失败'));
+      img.src = reader.result;
+    };
+    reader.onerror = () => reject(new Error('文件读取失败'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleIconUpload(file) {
+  if (!file) return;
+  try {
+    const dataUrl = await compressImage(file, 96);
+    iconDraft = { emoji: '📦', img: dataUrl };
+    commitIcon();
+    toast('图标已更新');
+  } catch (err) {
+    alert('图片处理失败：' + err.message);
+  }
 }
 
 /* ========== 导出 / 导入 ========== */
 function exportData() {
   const data = {
     app: 'expense-pwa',
-    version: 3,
+    version: 4,
     exportedAt: new Date().toISOString(),
     records,
-    categoryNames: customNames,
+    categories,
+    categoryNames: Object.fromEntries(categories.map(c => [c.key, c.name])),
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -788,16 +1164,28 @@ async function handleImport(file) {
 
     if (cover) {
       records = valid;
-      if (data.categoryNames && typeof data.categoryNames === 'object') {
-        customNames = data.categoryNames;
-        saveCategoryNames();
-        renderCategories();
-      }
     } else {
       const existing = new Set(records.map(r => r.id));
       for (const r of valid) {
         if (!existing.has(r.id)) records.push(r);
       }
+    }
+
+    if (Array.isArray(data.categories) && data.categories.length) {
+      const norm = data.categories.map(normalizeCat).filter(Boolean);
+      if (norm.length) { categories = norm; saveCategories(); }
+    } else if (data.categoryNames && typeof data.categoryNames === 'object') {
+      categories = defaultCategorySet();
+      categories.forEach(c => {
+        const n = (data.categoryNames[c.key] || '').trim();
+        if (n) c.name = n;
+      });
+      saveCategories();
+    }
+
+    if (!categories.some(c => c.key === selectedCategory && c.visible)) {
+      const firstVis = categories.find(c => c.visible);
+      if (firstVis) selectedCategory = firstVis.key;
     }
 
     persist();
@@ -844,6 +1232,7 @@ function initKeyboardGuard() {
 /* ========== 初始化与事件 ========== */
 function renderAll() {
   renderCategories();
+  renderFilterChips();
   renderList();
   renderStats();
 }
@@ -887,30 +1276,81 @@ function init() {
     if (norm) dateInput.value = norm;
   });
 
-  // 分类选择
+  // 分类选择（含“更多”）
   document.getElementById('categoryGrid').addEventListener('click', e => {
+    if (e.target.closest('[data-more]')) { openMoreCatModal(); return; }
     const btn = e.target.closest('.cat-btn');
-    if (!btn) return;
+    if (!btn || !btn.dataset.key) return;
     selectedCategory = btn.dataset.key;
     renderCategories();
   });
 
-  // 修改分类名称
+  // 分类管理
   document.getElementById('editCatBtn').addEventListener('click', openCatModal);
+  document.getElementById('addCatBtn').addEventListener('click', addNewCategory);
   document.getElementById('cancelCatBtn').addEventListener('click', closeCatModal);
-  document.getElementById('saveCatBtn').addEventListener('click', saveCatNames);
-  document.getElementById('resetCatBtn').addEventListener('click', () => {
-    if (!confirm('恢复所有分类为默认名称？')) return;
-    customNames = {};
-    saveCategoryNames();
-    renderCategories();
-    renderList();
-    renderStats();
-    openCatModal();
-    toast('已恢复默认');
-  });
+  document.getElementById('saveCatBtn').addEventListener('click', saveCategoryChanges);
+  document.getElementById('resetCatBtn').addEventListener('click', resetCategories);
   document.getElementById('catModal').addEventListener('click', e => {
     if (e.target.id === 'catModal') closeCatModal();
+  });
+
+  const catEditList = document.getElementById('catEditList');
+  catEditList.addEventListener('click', e => {
+    const iconBtn = e.target.closest('[data-icon-idx]');
+    if (iconBtn) { openIconModal(Number(iconBtn.dataset.iconIdx)); return; }
+    const delBtn = e.target.closest('[data-del-idx]');
+    if (delBtn) { deleteCategory(Number(delBtn.dataset.delIdx)); return; }
+  });
+  catEditList.addEventListener('change', e => {
+    if (e.target.matches('[data-vis-idx]')) updateCatLimitHint();
+  });
+
+  // 更多分类
+  document.getElementById('moreCatGrid').addEventListener('click', e => {
+    const btn = e.target.closest('[data-pick]');
+    if (!btn) return;
+    selectedCategory = btn.dataset.pick;
+    closeMoreCatModal();
+    renderCategories();
+  });
+  document.getElementById('closeMoreCatBtn').addEventListener('click', closeMoreCatModal);
+  document.getElementById('manageFromMoreBtn').addEventListener('click', () => {
+    closeMoreCatModal();
+    openCatModal();
+  });
+  document.getElementById('moreCatModal').addEventListener('click', e => {
+    if (e.target.id === 'moreCatModal') closeMoreCatModal();
+  });
+
+  // 图标选择
+  document.getElementById('iconGrid').addEventListener('click', e => {
+    const cell = e.target.closest('[data-emoji]');
+    if (cell) applyIconEmoji(cell.dataset.emoji);
+  });
+  document.getElementById('uploadIconBtn').addEventListener('click', () => {
+    document.getElementById('iconFile').click();
+  });
+  document.getElementById('iconFile').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (file) handleIconUpload(file);
+    e.target.value = '';
+  });
+  document.getElementById('cancelIconBtn').addEventListener('click', closeIconModal);
+  document.getElementById('iconModal').addEventListener('click', e => {
+    if (e.target.id === 'iconModal') closeIconModal();
+  });
+
+  // 明细搜索
+  document.getElementById('searchInput').addEventListener('input', e => {
+    listQuery = e.target.value;
+    renderList();
+  });
+  document.getElementById('filterChips').addEventListener('click', e => {
+    const chip = e.target.closest('.chip');
+    if (!chip) return;
+    listCatFilter = chip.dataset.cat || 'all';
+    renderList();
   });
 
   // 保存
